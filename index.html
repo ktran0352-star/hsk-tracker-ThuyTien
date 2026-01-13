@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Lịch học HSK3-4 (19/01 – 01/04/2025)</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9f9f9; color: #333; padding: 20px; }
+    h1 { text-align: center; color: #0066cc; }
+    .week { margin-bottom: 30px; border: 1px solid #ccc; padding: 15px; background: #fff; border-radius: 8px; }
+    .week h2 { color: #004080; }
+    .day { margin-bottom: 10px; }
+    .day strong { display: inline-block; width: 140px; }
+    label { display: block; margin-left: 20px; }
+    input[type="checkbox"] { margin-right: 8px; }
+    .holiday { background: #ffe9e7; padding: 8px; border-radius: 6px; }
+    .trip { background: #e7f3ff; padding: 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Lịch học HSK3-4 (19/01 – 01/04/2025)</h1>
+  <div id="calendar"></div>
+
+<script>
+const start = new Date("2025-01-19");
+const end   = new Date("2025-04-01");
+
+// Các giai đoạn đặc biệt
+const tetStart = new Date("2025-02-14");
+const tetEnd   = new Date("2025-02-22");
+const tripStart = new Date("2025-03-07");
+const tripEnd   = new Date("2025-03-15");
+
+// Hoạt động mặc định mỗi ngày
+const dailyTasks = [
+  "10h–11h: Từ vựng HSK3/4 (20 từ)",
+  "11h–12h: Ngữ pháp + bài tập",
+  "14h–15h: Luyện nghe",
+  "15h–16h: Đọc hiểu / viết ngắn"
+];
+
+// LocalStorage key
+const LS_KEY = "hsk-tracker-progress";
+let progress = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+
+function saveProgress() {
+  localStorage.setItem(LS_KEY, JSON.stringify(progress));
+}
+
+function fmtDate(d) {
+  const dd = String(d.getDate()).padStart(2,"0");
+  const mm = String(d.getMonth()+1).padStart(2,"0");
+  const days = ["CN","T2","T3","T4","T5","T6","T7"];
+  return `${dd}/${mm} (${days[d.getDay()]})`;
+}
+
+function inRange(d, start, end) {
+  return d >= start && d <= end;
+}
+
+const cal = document.getElementById("calendar");
+let cur = new Date(start);
+let weekCount = 1;
+
+while (cur <= end) {
+  const weekBox = document.createElement("div");
+  weekBox.className = "week";
+  const weekEnd = new Date(cur);
+  weekEnd.setDate(weekEnd.getDate()+6);
+  if (weekEnd > end) weekEnd = end;
+
+  const h2 = document.createElement("h2");
+  h2.textContent = `Tuần ${weekCount} (${fmtDate(cur)} – ${fmtDate(weekEnd)})`;
+  weekBox.appendChild(h2);
+
+  for (let i=0;i<7 && cur<=end;i++) {
+    const dayBox = document.createElement("div");
+    dayBox.className = "day";
+    const title = document.createElement("strong");
+    title.textContent = fmtDate(cur);
+    dayBox.appendChild(title);
+
+    // Kiểm tra giai đoạn đặc biệt
+    if (inRange(cur,tetStart,tetEnd)) {
+      const note = document.createElement("div");
+      note.className = "holiday";
+      note.textContent = "Nghỉ Tết";
+      dayBox.appendChild(note);
+    } else if (inRange(cur,tripStart,tripEnd)) {
+      const note = document.createElement("div");
+      note.className = "trip";
+      note.textContent = "Bận đi Ấn Độ";
+      dayBox.appendChild(note);
+    } else {
+      dailyTasks.forEach((task,idx)=>{
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type="checkbox";
+        const key = `${cur.toISOString().slice(0,10)}::${idx}`;
+        if (progress[key]) cb.checked=true;
+        cb.addEventListener("change",()=>{
+          progress[key]=cb.checked;
+          saveProgress();
+        });
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(task));
+        dayBox.appendChild(label);
+      });
+    }
+
+    weekBox.appendChild(dayBox);
+    cur.setDate(cur.getDate()+1);
+  }
+
+  cal.appendChild(weekBox);
+  weekCount++;
+}
+</script>
+</body>
+</html>
